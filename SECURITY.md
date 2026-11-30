@@ -1,6 +1,6 @@
 # Security policy
 
-Security fixes target the latest patch of the current release series, `0.1.x`;
+Security fixes target the latest patch of the current release series, `0.2.x`;
 older minor series are not maintained.
 Use the latest available patch and validate deployment-specific configuration.
 

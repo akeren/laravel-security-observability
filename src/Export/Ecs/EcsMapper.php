@@ -14,7 +14,7 @@ final class EcsMapper implements EcsEventMapper
 {
     public const ECS_VERSION = '9.5.0';
 
-    public const MAPPER_VERSION = '1.0.0';
+    public const MAPPER_VERSION = '1.1.0';
 
     public function map(SanitizedEvent $event): array
     {
@@ -99,6 +99,9 @@ final class EcsMapper implements EcsEventMapper
             }
             // Route templates are not actual URLs; preserve them only in custom attributes.
         }
+
+        $signals = (new InvestigationFields)->map($attributes);
+        $result['kater'] += $signals;
 
         return $result;
     }

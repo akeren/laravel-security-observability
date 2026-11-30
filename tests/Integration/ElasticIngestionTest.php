@@ -156,6 +156,20 @@ final class ElasticIngestionTest extends TestCase
             self::assertSame('9.5.0', $hit['_source']['ecs']['version']);
             self::assertSame(str_repeat('1', 32), $hit['_source']['trace']['id']);
         }
+        $denials = $this->admin()->post($index.'/_search', $queries['authorization_denials'])->throw()->json('aggregations.identities.buckets');
+        self::assertCount(1, $denials);
+        self::assertSame(2, $denials[0]['distinct_events']['value']);
+        self::assertSame('export', $denials[0]['abilities']['buckets'][0]['key']);
+        $failures = $this->admin()->post($index.'/_search', $queries['repeated_job_failures'])->throw()->json('aggregations.subjects.buckets');
+        self::assertCount(3, $failures);
+        foreach ($failures as $bucket) {
+            $expected = $bucket['key']['tenant_id'] === 'tenant-a' && $bucket['key']['record_id'] === 'invoice-1' ? 2 : 1;
+            self::assertSame($expected, $bucket['failed_attempts']['value']);
+            self::assertSame($expected, $bucket['distinct_jobs']['value']);
+            self::assertSame($expected * 2, $bucket['doc_count'], 'Paired callbacks must count as one failed attempt.');
+        }
+        $recovery = $this->admin()->post($index.'/_search', $queries['job_recovery'])->throw()->json('hits.total.value');
+        self::assertSame(1, $recovery);
         $mapping = $this->admin()->get($index.'/_mapping')->throw()->json();
         self::assertSame('date_nanos', $mapping['security-observability-'.$suffix]['mappings']['properties']['@timestamp']['type']);
     }

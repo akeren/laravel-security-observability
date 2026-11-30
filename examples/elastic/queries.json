@@ -20,5 +20,249 @@
       }
     ],
     "size": 100
+  },
+  "authorization_denials": {
+    "size": 0,
+    "query": {
+      "bool": {
+        "filter": [
+          {
+            "term": {
+              "event.code": "access.authorization.denied"
+            }
+          },
+          {
+            "range": {
+              "@timestamp": {
+                "gte": "now-5m"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "aggs": {
+      "identities": {
+        "composite": {
+          "size": 100,
+          "sources": [
+            {
+              "tenant_type": {
+                "terms": {
+                  "field": "kater.tenant.type"
+                }
+              }
+            },
+            {
+              "tenant": {
+                "terms": {
+                  "field": "kater.tenant.id"
+                }
+              }
+            },
+            {
+              "actor_type": {
+                "terms": {
+                  "field": "kater.actor.type"
+                }
+              }
+            },
+            {
+              "actor": {
+                "terms": {
+                  "field": "kater.actor.id"
+                }
+              }
+            }
+          ]
+        },
+        "aggs": {
+          "distinct_events": {
+            "cardinality": {
+              "field": "event.id",
+              "precision_threshold": 40000
+            }
+          },
+          "distinct_targets": {
+            "multi_terms": {
+              "terms": [
+                {
+                  "field": "kater.target.type"
+                },
+                {
+                  "field": "kater.target.id"
+                }
+              ],
+              "size": 100
+            }
+          },
+          "abilities": {
+            "terms": {
+              "field": "kater.access.ability",
+              "size": 20
+            }
+          }
+        }
+      }
+    }
+  },
+  "repeated_job_failures": {
+    "size": 0,
+    "query": {
+      "bool": {
+        "filter": [
+          {
+            "terms": {
+              "event.code": [
+                "queue.job.exception",
+                "queue.job.failed"
+              ]
+            }
+          },
+          {
+            "exists": {
+              "field": "kater.queue.attempt_id"
+            }
+          },
+          {
+            "range": {
+              "@timestamp": {
+                "gte": "now-15m"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "aggs": {
+      "subjects": {
+        "composite": {
+          "size": 100,
+          "sources": [
+            {
+              "tenant_type": {
+                "terms": {
+                  "field": "kater.queue.subject.tenant_type"
+                }
+              }
+            },
+            {
+              "tenant_id": {
+                "terms": {
+                  "field": "kater.queue.subject.tenant_id"
+                }
+              }
+            },
+            {
+              "record_type": {
+                "terms": {
+                  "field": "kater.queue.subject.record_type"
+                }
+              }
+            },
+            {
+              "record_id": {
+                "terms": {
+                  "field": "kater.queue.subject.record_id"
+                }
+              }
+            },
+            {
+              "job": {
+                "terms": {
+                  "field": "kater.queue.job_name"
+                }
+              }
+            },
+            {
+              "operation": {
+                "terms": {
+                  "field": "kater.queue.subject.operation",
+                  "missing_bucket": true
+                }
+              }
+            },
+            {
+              "integration": {
+                "terms": {
+                  "field": "kater.queue.subject.integration",
+                  "missing_bucket": true
+                }
+              }
+            }
+          ]
+        },
+        "aggs": {
+          "failed_attempts": {
+            "cardinality": {
+              "field": "kater.queue.attempt_id",
+              "precision_threshold": 40000
+            }
+          },
+          "distinct_jobs": {
+            "cardinality": {
+              "field": "kater.queue.job_uuid",
+              "precision_threshold": 40000
+            }
+          },
+          "last_failure": {
+            "max": {
+              "field": "@timestamp"
+            }
+          }
+        }
+      }
+    }
+  },
+  "job_recovery": {
+    "size": 100,
+    "query": {
+      "bool": {
+        "filter": [
+          {
+            "term": {
+              "event.code": "queue.job.processed"
+            }
+          },
+          {
+            "term": {
+              "event.outcome": "success"
+            }
+          },
+          {
+            "term": {
+              "kater.queue.subject.tenant_type": "tenant"
+            }
+          },
+          {
+            "term": {
+              "kater.queue.subject.tenant_id": "tenant-a"
+            }
+          },
+          {
+            "term": {
+              "kater.queue.subject.record_type": "invoice"
+            }
+          },
+          {
+            "term": {
+              "kater.queue.subject.record_id": "invoice-1"
+            }
+          },
+          {
+            "range": {
+              "@timestamp": {
+                "gte": "now-15m"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "sort": [
+      {
+        "@timestamp": "desc"
+      }
+    ]
   }
 }

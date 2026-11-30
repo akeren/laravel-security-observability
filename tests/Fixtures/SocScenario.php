@@ -4,19 +4,23 @@ declare(strict_types=1);
 
 namespace Kater\SecurityObservability\Tests\Fixtures;
 
+use Illuminate\Auth\Access\Events\GateEvaluated;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\GenericUser;
 use Illuminate\Container\Container;
+use Illuminate\Contracts\Queue\Job;
 use Kater\SecurityObservability\Context\CorrelationContext;
 use Kater\SecurityObservability\Contracts\ContextResolver;
 use Kater\SecurityObservability\Contracts\EventRecorder;
+use Kater\SecurityObservability\Contracts\JobSubjectResolver;
 use Kater\SecurityObservability\Events\Actor;
 use Kater\SecurityObservability\Events\OperationalEvent;
 use Kater\SecurityObservability\Events\Outcome;
 use Kater\SecurityObservability\Events\SecurityEvent;
 use Kater\SecurityObservability\Events\Target;
 use Kater\SecurityObservability\Events\Tenant;
+use Kater\SecurityObservability\Queue\JobSubject;
 
 final class SocScenario
 {
@@ -57,5 +61,33 @@ final class SocScenario
                 $i === 2 ? Outcome::Success : Outcome::Failure,
                 actor: $i === 2 ? $actor : null, target: $i !== 2 ? new Target('user', $actor->id) : null, tenant: new Tenant('tenant', $tenantId)));
         }
+        self::investigationSignals($app);
+    }
+
+    private static function investigationSignals(Container $app): void
+    {
+        $app['events']->dispatch(new GateEvaluated(new GenericUser(['id' => 'pseudo-user-1']), 'export', false, []));
+        $app['events']->dispatch(new GateEvaluated(new GenericUser(['id' => 'pseudo-user-1']), 'export', false, []));
+        foreach ([['tenant-a', 'invoice-1', true], ['tenant-a', 'invoice-1', true], ['tenant-b', 'invoice-1', true],
+            ['tenant-a', 'invoice-2', true], ['tenant-a', 'invoice-1', false]] as [$tenant, $record, $fail]) {
+            $subject = new JobSubject(new Tenant('tenant', $tenant), new Target('invoice', $record), 'sync', 'erp');
+            $app->instance(JobSubjectResolver::class, new class($subject) implements JobSubjectResolver
+            {
+                public function __construct(private JobSubject $subject) {}
+
+                public function resolve(Job $job): ?JobSubject
+                {
+                    return $this->subject;
+                }
+            });
+            try {
+                $app['queue']->connection('sync')->push(new ContextJob(fail: $fail));
+            } catch (\RuntimeException $error) {
+                if (! $fail || $error->getMessage() !== 'synthetic-job-secret') {
+                    throw $error;
+                }
+            }
+        }
+        $app->forgetInstance(JobSubjectResolver::class);
     }
 }

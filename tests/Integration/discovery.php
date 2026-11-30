@@ -65,6 +65,15 @@ if ($event['kind'] !== 'security' || $event['name'] !== 'identity.authentication
     || str_contains(end($lines), 'synthetic-password')) {
     throw new RuntimeException('Discovered authentication listener did not emit a safe security event.');
 }
+$gate = $app->make(Illuminate\Contracts\Auth\Access\Gate::class);
+if ($gate->forUser(null)->allows('synthetic-missing-ability')) {
+    throw new RuntimeException('Unexpected authorization success.');
+}
+$lines = file($app['config']->get('security-observability.output'), FILE_IGNORE_NEW_LINES);
+$event = json_decode(end($lines), true, flags: JSON_THROW_ON_ERROR);
+if ($event['name'] !== 'access.authorization.denied' || $event['attributes']['access']['ability'] !== 'synthetic-missing-ability') {
+    throw new RuntimeException('Discovered authorization listener did not capture the denial.');
+}
 PHP);
 $run = static function (array $command) use ($directory): void {
     $process = new Process($command, $directory, ['SECURITY_OBSERVABILITY_SERVICE' => 'consumer-service', 'SECURITY_OBSERVABILITY_ENABLED' => 'true', 'SECURITY_OBSERVABILITY_OUTPUT' => $directory.'/storage/logs/telemetry.jsonl']);

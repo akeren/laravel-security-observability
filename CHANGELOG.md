@@ -2,6 +2,38 @@
 
 ## Unreleased
 
+## 0.2.0 — 2026-11-30
+
+### Added
+
+- Automatic final gate and policy denial capture using Laravel's `GateEvaluated`
+  event, including non-throwing checks, safe actor/target resolution, and ability/route exclusions.
+- `AuthorizationTargetResolver` for explicit mapping of policy arguments to safe identifiers.
+- `JobSubjectResolver` and immutable `JobSubject` for tenant-scoped record correlation
+  across retries, separately dispatched jobs, and successful recovery.
+- Queue job UUID and failure-status fields, using the existing shared attempt ID
+  to distinguish attempts and deduplicate exception/terminal-failure observations.
+- Searchable ECS investigation fields and Elasticsearch queries for authorization
+  denials, recurring job failures, and recovery.
+- Regression tests for capture boundaries, resolver failures/recursion, tenant isolation,
+  privacy, retries, nested jobs, discovery, and live Elasticsearch/Filebeat ingestion.
+
+### Changed
+
+- ECS mapper advances from `1.0.0` to `1.1.0`; ECS remains `9.5.0` and the native
+  event schema remains `0.2`. These version numbers are independent of the package version.
+- Preserve bounded queue subject and correlation identifiers under restrictive
+  string limits, preventing truncation from merging distinct identities.
+
+### Upgrade notes
+
+- Update Elasticsearch mappings before enabling mapper `1.1.0` against existing
+  strict indices. Updating an index template alone does not update those indices.
+- Authorization capture defaults to enabled when package/security capture is enabled.
+  Disable duplicate manual adapters or set `security.authorization.enabled=false`.
+- Job subjects are opt-in; bind `JobSubjectResolver` to supply trusted record metadata.
+- See [the upgrade guide](docs/upgrading-0.2.md) for rollout steps and capture limitations.
+
 ## 0.1.1 — 2026-10-22
 
 - Add architecture tests for PSR-4 declarations, dependency boundaries, immutable events,

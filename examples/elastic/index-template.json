@@ -5,7 +5,7 @@
   "priority": 200,
   "_meta": {
     "ecs_version": "9.5.0",
-    "mapper_version": "1.0.0"
+    "mapper_version": "1.1.0"
   },
   "template": {
     "settings": {
@@ -229,6 +229,66 @@
             "attributes": {
               "type": "object",
               "enabled": false
+            },
+            "access": {
+              "properties": {
+                "ability": {
+                  "type": "keyword",
+                  "ignore_above": 1024
+                },
+                "source": {
+                  "type": "keyword",
+                  "ignore_above": 1024
+                }
+              }
+            },
+            "queue": {
+              "properties": {
+                "job_uuid": {
+                  "type": "keyword",
+                  "ignore_above": 1024
+                },
+                "attempt_id": {
+                  "type": "keyword",
+                  "ignore_above": 1024
+                },
+                "job_name": {
+                  "type": "keyword",
+                  "ignore_above": 1024
+                },
+                "failure_status": {
+                  "type": "keyword",
+                  "ignore_above": 1024
+                },
+                "subject": {
+                  "properties": {
+                    "tenant_type": {
+                      "type": "keyword",
+                      "ignore_above": 1024
+                    },
+                    "tenant_id": {
+                      "type": "keyword",
+                      "ignore_above": 1024
+                    },
+                    "record_type": {
+                      "type": "keyword",
+                      "ignore_above": 1024
+                    },
+                    "record_id": {
+                      "type": "keyword",
+                      "ignore_above": 1024
+                    },
+                    "operation": {
+                      "type": "keyword",
+                      "ignore_above": 1024
+                    },
+                    "integration": {
+                      "type": "keyword",
+                      "ignore_above": 1024
+                    }
+                  }
+                }
+              }
             }
           }
         }
