@@ -23,7 +23,9 @@ final class PrivacyPipeline implements Redactor
         $result = [];
         $maxItems = max(1, min(1000, (int) $this->config->get('security-observability.privacy.max_items', 50)));
         $maxDepth = max(1, min(32, (int) $this->config->get('security-observability.privacy.max_depth', 8)));
-        $identity = count($path) === 1 && in_array($path[0], ['actor', 'target', 'tenant'], true);
+        $identity = (count($path) === 1 && in_array($path[0], ['actor', 'target', 'tenant'], true))
+            || (count($path) === 4 && array_slice($path, 0, 3) === ['attributes', 'queue', 'subject']
+                && in_array($path[3], ['tenant', 'record'], true));
         $visited = 0;
         foreach ($data as $key => $value) {
             $identityField = $identity && in_array((string) $key, ['type', 'id'], true);
@@ -55,7 +57,10 @@ final class PrivacyPipeline implements Redactor
                 $result[$key] = $depth >= $maxDepth ? '[DEPTH_LIMIT]' : $this->walk($value, $next, $depth + 1, $budget);
             } elseif (is_string($value)) {
                 // Attribute limits must not truncate typed identifiers into a different identity.
-                $minimum = $identityField ? ($key === 'id' ? 256 : 64) : ($depth === 0 ? 128 : 16);
+                $queueIdentity = $path === ['attributes', 'queue'] && in_array($key, ['attempt_id', 'job_uuid', 'job_name'], true);
+                $subjectLabel = $path === ['attributes', 'queue', 'subject'] && in_array($key, ['operation', 'integration'], true);
+                $minimum = $identityField ? ($key === 'id' ? 256 : 64)
+                    : ($queueIdentity ? 256 : ($subjectLabel ? 64 : ($depth === 0 ? 128 : 16)));
                 $result[$key] = $this->string($value, $minimum);
             } elseif ($value === null || is_bool($value) || is_int($value)) {
                 $result[$key] = $value;

@@ -8,7 +8,8 @@ persist events in a database outbox for HTTPS delivery. ECS output and a working
 Elasticsearch/Filebeat example are included. The package observes application actions;
 it does not enforce authorization or provide a detection engine.
 
-**Release:** `0.1.1`, adding architecture regression tests without runtime API changes.
+**Release:** `0.2.0`, adding gate/policy denial capture and record-level queue failure investigations.
+Upgrading from `0.1.x`? Read the [upgrade guide](docs/upgrading-0.2.md) before rollout.
 The API may evolve during the `0.x` series. Validate configuration and delivery in
 your deployment environment before production rollout.
 
@@ -25,7 +26,7 @@ See [compatibility](docs/compatibility.md) for the tested matrix.
 Install from Packagist once the package is available there:
 
 ```sh
-composer require kater/laravel-security-observability:^0.1
+composer require kater/laravel-security-observability:^0.2
 php artisan vendor:publish --tag=security-observability-config
 ```
 
@@ -314,3 +315,7 @@ The library does not commit its local `composer.lock`; applications should commi
 their own lockfiles. Tests and CI remain in the repository but are excluded from release archives.
 The synthetic Elastic example is included; its generated credentials and runtime files are not. See [contributing](CONTRIBUTING.md),
 [changes](CHANGELOG.md), and the [security policy](SECURITY.md).
+
+## Security investigation signals
+
+Automatic gate/policy denial capture and opt-in record-level queue subject correlation are documented in [Security investigations](docs/security-investigations.md), including coverage limits, resolver bindings, Elasticsearch queries, and mapping upgrade steps.
