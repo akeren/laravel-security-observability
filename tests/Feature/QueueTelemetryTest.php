@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Kater\SecurityObservability\Tests\Feature;
 
+use Illuminate\Contracts\Queue\Job;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Queue\Events\JobAttempted;
 use Illuminate\Queue\Events\JobProcessing;
@@ -16,6 +17,10 @@ use Illuminate\Support\Facades\Schema;
 use Kater\SecurityObservability\Context\CorrelationContext;
 use Kater\SecurityObservability\Contracts\Event;
 use Kater\SecurityObservability\Contracts\EventRecorder;
+use Kater\SecurityObservability\Contracts\JobSubjectResolver;
+use Kater\SecurityObservability\Events\Target;
+use Kater\SecurityObservability\Events\Tenant;
+use Kater\SecurityObservability\Queue\JobSubject;
 use Kater\SecurityObservability\Queue\QueueTelemetry;
 use Kater\SecurityObservability\TelemetryState;
 use Kater\SecurityObservability\Tests\Fixtures\ContextJob;
@@ -79,7 +84,18 @@ final class QueueTelemetryTest extends TelemetryTestCase
         Queue::connection('telemetry-test')->push(new ContextJob(fail: true));
         self::assertSame(['queue.job.queueing', 'queue.job.queued'], array_column($this->sink->events, 'name'));
         $context->clear();
+        $this->app->bind(JobSubjectResolver::class, fn () => new class implements JobSubjectResolver
+        {
+            public function resolve(Job $job): ?JobSubject
+            {
+                return new JobSubject(
+                    new Tenant('tenant', 'tenant-a'),
+                    new Target('invoice', 'invoice-1'));
+            }
+        });
         $attemptIds = [];
+        $jobIds = [];
+        $subjects = [];
         for ($attempt = 1; $attempt <= 2; $attempt++) {
             $job = Queue::connection('telemetry-test')->pop();
             self::assertNotNull($job);
@@ -92,11 +108,16 @@ final class QueueTelemetryTest extends TelemetryTestCase
             self::assertSame([], $context->snapshot());
             $processing = array_values(array_filter($this->sink->events, fn ($e) => $e['name'] === 'queue.job.processing'));
             $attemptIds[] = $processing[$attempt - 1]['attributes']['queue']['attempt_id'];
+            $jobIds[] = $processing[$attempt - 1]['attributes']['queue']['job_uuid'];
+            $subjects[] = $processing[$attempt - 1]['attributes']['queue']['subject'];
             if ($attempt === 1) {
                 self::assertNotContains('queue.job.failed', array_column($this->sink->events, 'name'));
             }
         }
         self::assertNotSame($attemptIds[0], $attemptIds[1]);
+        self::assertSame($jobIds[0], $jobIds[1]);
+        self::assertSame($subjects[0], $subjects[1]);
+        self::assertSame('invoice-1', $subjects[0]['record']['id']);
         self::assertCount(1, array_filter($this->sink->events, fn ($e) => $e['name'] === 'queue.job.failed'));
         foreach ($this->sink->events as $event) {
             self::assertSame('retry-workflow', $event['correlation_id']);

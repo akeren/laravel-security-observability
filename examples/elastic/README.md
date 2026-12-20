@@ -1,6 +1,6 @@
 # Local Elastic integration
 
-Pinned: Elasticsearch/Filebeat 9.5.5, [ECS 9.5.0](https://github.com/elastic/ecs/releases/tag/v9.5.0), mapper 1.0.0. Synthetic data only; Docker and OpenSSL are required.
+Pinned: Elasticsearch/Filebeat 9.5.5, [ECS 9.5.0](https://github.com/elastic/ecs/releases/tag/v9.5.0), mapper 1.1.0. Synthetic data only; Docker and OpenSSL are required.
 
 ```sh
 sh examples/elastic/setup.sh

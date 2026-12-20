@@ -20,6 +20,7 @@ use Illuminate\Queue\Queue;
 use Illuminate\Support\Str;
 use Kater\SecurityObservability\Context\CorrelationContext;
 use Kater\SecurityObservability\Contracts\EventRecorder;
+use Kater\SecurityObservability\Contracts\JobSubjectResolver;
 use Kater\SecurityObservability\Events\OperationalEvent;
 use Kater\SecurityObservability\TelemetryState;
 use Throwable;
@@ -107,6 +108,9 @@ final class QueueTelemetry
 
             return;
         }
+        $data = $this->jobs[$event->job];
+        $data['subject'] = $this->subject($event->job);
+        $this->jobs[$event->job] = $data;
         $this->activate($event->job->payload());
         $this->jobEvent($event, 'processing');
     }
@@ -117,12 +121,16 @@ final class QueueTelemetry
             return;
         }
         $data = $this->jobs[$event->job] ?? null;
-        $emit = function () use ($event, $name, $data): void {
+        $subject = $data['subject'] ?? null;
+        $emit = function () use ($event, $name, $data, $subject): void {
             $failure = in_array($name, ['exception', 'failed'], true);
             $this->app->make(EventRecorder::class)->record(new OperationalEvent('queue.job.'.$name, [
                 'queue' => ['connection' => $event->connectionName, 'name' => $event->job->getQueue(),
                     'job_name' => $event->job->resolveName(), 'job_id' => $event->job->getJobId(),
                     'attempt' => $event->job->attempts(), 'attempt_id' => $data['attempt_id'] ?? null,
+                    'job_uuid' => $event->job->uuid(),
+                    'failure_status' => $failure ? ($name === 'failed' || $event->job->hasFailed() ? 'terminal' : 'exception') : null,
+                    'subject' => $subject?->toArray(),
                     'duration_ms' => $data ? round((hrtime(true) - $data['started']) / 1e6, 3) : null,
                     'released' => $event->job->isReleased(), 'failed' => $event->job->hasFailed()],
                 'exception_type' => isset($event->exception) ? $event->exception::class : null,
@@ -160,6 +168,21 @@ final class QueueTelemetry
             ]));
         } finally {
             $context->restore($previous);
+        }
+    }
+
+    private function subject(Job $job): ?JobSubject
+    {
+        // Resolver work cannot recursively instrument itself or expose arbitrary job objects.
+        $this->state->enter();
+        try {
+            return $this->app->make(JobSubjectResolver::class)->resolve($job);
+        } catch (Throwable) {
+            $this->state->failures++;
+
+            return null;
+        } finally {
+            $this->state->leave();
         }
     }
 

@@ -15,7 +15,14 @@ services:
       - ./.runtime/certs:/usr/share/elasticsearch/config/certs:ro
       - elastic-data:/usr/share/elasticsearch/data
     healthcheck:
-      test: ['CMD-SHELL', 'curl -s --cacert config/certs/server.crt https://localhost:9200 | grep -q security_exception']
+      # A 401 is possible before the security and application primaries recover.
+      test:
+        - CMD-SHELL
+        - >-
+          curl -fsS --max-time 4 --cacert config/certs/server.crt
+          -u "elastic:$${ELASTIC_PASSWORD}"
+          'https://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=2s&filter_path=status'
+          | grep -Eq '"status":"(yellow|green)"'
       interval: 5s
       timeout: 5s
       retries: 60

@@ -14,12 +14,14 @@ use Kater\SecurityObservability\Context\CommandContext;
 use Kater\SecurityObservability\Context\CorrelationContext;
 use Kater\SecurityObservability\Context\NullContextResolver;
 use Kater\SecurityObservability\Contracts\AuthenticationIdentityResolver;
+use Kater\SecurityObservability\Contracts\AuthorizationTargetResolver;
 use Kater\SecurityObservability\Contracts\ContextResolver;
 use Kater\SecurityObservability\Contracts\DeliveryStore;
 use Kater\SecurityObservability\Contracts\DeliveryTransport;
 use Kater\SecurityObservability\Contracts\EventMapper;
 use Kater\SecurityObservability\Contracts\EventRecorder;
 use Kater\SecurityObservability\Contracts\EventSink;
+use Kater\SecurityObservability\Contracts\JobSubjectResolver;
 use Kater\SecurityObservability\Contracts\Redactor;
 use Kater\SecurityObservability\Contracts\RetryPolicy;
 use Kater\SecurityObservability\Delivery\DeliveryDriver;
@@ -32,9 +34,12 @@ use Kater\SecurityObservability\Export\Json\JsonEventSink;
 use Kater\SecurityObservability\Export\Json\NativeMapper;
 use Kater\SecurityObservability\Http\OutboundTelemetry;
 use Kater\SecurityObservability\Privacy\PrivacyPipeline;
+use Kater\SecurityObservability\Queue\NullJobSubjectResolver;
 use Kater\SecurityObservability\Queue\QueueTelemetry;
 use Kater\SecurityObservability\Security\AuthenticationIdentity;
 use Kater\SecurityObservability\Security\Listeners\AuthenticationEvents;
+use Kater\SecurityObservability\Security\Listeners\AuthorizationEvents;
+use Kater\SecurityObservability\Security\NullAuthorizationTargetResolver;
 use Monolog\Handler\StreamHandler;
 
 final class SecurityObservabilityServiceProvider extends ServiceProvider
@@ -71,6 +76,9 @@ final class SecurityObservabilityServiceProvider extends ServiceProvider
         $this->app->singleton(CommandContext::class);
         $this->app->bindIf(AuthenticationIdentityResolver::class, AuthenticationIdentity::class);
         $this->app->singleton(AuthenticationEvents::class);
+        $this->app->singleton(AuthorizationEvents::class);
+        $this->app->bindIf(AuthorizationTargetResolver::class, NullAuthorizationTargetResolver::class);
+        $this->app->bindIf(JobSubjectResolver::class, NullJobSubjectResolver::class);
     }
 
     public function boot(Dispatcher $events): void
@@ -85,6 +93,7 @@ final class SecurityObservabilityServiceProvider extends ServiceProvider
         }
         $this->app->make(QueueTelemetry::class)->register($events);
         $this->app->make(AuthenticationEvents::class)->register($events);
+        $this->app->make(AuthorizationEvents::class)->register($events);
         $this->callAfterResolving(Factory::class, function (Factory $factory): void {
             $factory->globalMiddleware($this->app->make(OutboundTelemetry::class)->middleware());
         });

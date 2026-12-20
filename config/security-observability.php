@@ -34,6 +34,12 @@ return [
     ],
     'security' => [
         'enabled' => true,
+        'authorization' => [
+            'enabled' => true,
+            // Exact ability names and named routes; useful for expected UI visibility checks.
+            'excluded_abilities' => [],
+            'excluded_routes' => [],
+        ],
         'authentication' => [
             'enabled' => true,
             /**
