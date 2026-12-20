@@ -20,6 +20,18 @@ use Kater\SecurityObservability\Tests\TelemetryTestCase;
 
 final class EcsMappingTest extends TelemetryTestCase
 {
+    public function test_redacted_identities_are_never_searchable(): void
+    {
+        config(['security-observability.privacy.redact_paths' => ['/actor/id', '/target/type']]);
+        $this->app->make(EventRecorder::class)->record(new SecurityEvent('access.authorization.denied', 'deny',
+            actor: new Actor('user', 1), target: new Target('user', 2)));
+        $result = (new EcsMapper)->map(new SanitizedEvent(json_encode($this->sink->events[0])));
+        self::assertArrayNotHasKey('actor', $result['kater']);
+        self::assertArrayNotHasKey('target', $result['kater']);
+        self::assertArrayNotHasKey('user', $result);
+        self::assertArrayNotHasKey('related', $result);
+    }
+
     public function test_scenarios_match_pinned_ecs_field_types_and_categories(): void
     {
         SocScenario::emit($this->app);

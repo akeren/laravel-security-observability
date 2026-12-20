@@ -63,7 +63,7 @@
         "format": "pint",
         "format:check": "pint --test",
         "test:elastic": "phpunit tests/Integration/ElasticIngestionTest.php",
-        "analyse": "phpstan analyse --no-progress",
+        "analyse": "phpstan analyse --no-progress --memory-limit=512M",
         "test:coverage": [
             "phpunit --coverage-clover build/coverage.xml --coverage-html build/coverage --coverage-text",
             "@php tests/check-coverage.php"

@@ -35,7 +35,7 @@ final class ElasticIngestionTest extends TestCase
     {
         $app['config']->set('database.default', 'testing');
         $app['config']->set('database.connections.testing', ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '']);
-        foreach (['enabled' => true, 'format' => 'ecs', 'delivery.driver' => 'outbox', 'delivery.transport' => 'elasticsearch',
+        foreach (['service' => 'synthetic-service', 'environment' => 'testing', 'enabled' => true, 'format' => 'ecs', 'delivery.driver' => 'outbox', 'delivery.transport' => 'elasticsearch',
             'delivery.endpoint' => 'https://localhost:19200/security-observability-direct/_doc',
             'delivery.auth_scheme' => 'ApiKey', 'delivery.ca_bundle' => $this->example().'/.runtime/certs/server.crt'] as $key => $value) {
             $app['config']->set('security-observability.'.$key, $value);
@@ -167,12 +167,19 @@ final class ElasticIngestionTest extends TestCase
         self::assertCount(3, $failures);
         foreach ($failures as $bucket) {
             $expected = $bucket['key']['tenant_id'] === 'tenant-a' && $bucket['key']['record_id'] === 'invoice-1' ? 2 : 1;
+            if ($expected === 2) {
+                $lastFailure = $bucket['latest']['hits']['hits'][0]['_source']['@timestamp'];
+            }
             self::assertSame($expected, $bucket['failed_attempts']['value']);
             self::assertSame($expected, $bucket['distinct_jobs']['value']);
             self::assertSame($expected * 2, $bucket['doc_count'], 'Paired callbacks must count as one failed attempt.');
         }
+        $filters = &$queries['job_recovery']['query']['bool']['filter'];
+        $filters[array_key_last($filters)]['range']['@timestamp']['gt'] = $lastFailure;
         $recovery = $this->admin()->post($index.'/_search', $queries['job_recovery'])->throw()->json('hits.total.value');
         self::assertSame(1, $recovery);
+        $filters[array_key_last($filters)]['range']['@timestamp']['gt'] = 'now';
+        self::assertSame(0, $this->admin()->post($index.'/_search', $queries['job_recovery'])->throw()->json('hits.total.value'));
         $mapping = $this->admin()->get($index.'/_mapping')->throw()->json();
         self::assertSame('date_nanos', $mapping['security-observability-'.$suffix]['mappings']['properties']['@timestamp']['type']);
     }

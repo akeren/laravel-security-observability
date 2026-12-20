@@ -1,12 +1,12 @@
 {
   "authentication_sequence": {
-    "query": "sequence by kater.tenant.id with maxspan=5m [any where event.code == \"identity.authentication.failed\" and user.target.id == \"pseudo-user-1\"] [any where event.code == \"identity.authentication.failed\" and user.target.id == \"pseudo-user-1\"] [any where event.code == \"identity.authentication.succeeded\" and user.id == \"pseudo-user-1\"]"
+    "query": "sequence by service.name, service.environment, kater.tenant.type, kater.tenant.id with maxspan=5m [any where event.code == \"identity.authentication.failed\" and user.target.id == \"pseudo-user-1\"] [any where event.code == \"identity.authentication.failed\" and user.target.id == \"pseudo-user-1\"] [any where event.code == \"identity.authentication.succeeded\" and user.id == \"pseudo-user-1\"]"
   },
   "privilege_export": {
-    "query": "sequence by kater.tenant.id, user.id with maxspan=5m [any where event.code == \"identity.privilege.changed\"] [any where event.code == \"data.sensitive.exported\"]"
+    "query": "sequence by service.name, service.environment, kater.tenant.type, kater.tenant.id, user.id with maxspan=5m [any where event.code == \"identity.privilege.changed\"] [any where event.code == \"data.sensitive.exported\"]"
   },
   "credential_reuse": {
-    "query": "sequence by kater.tenant.id, kater.target.id with maxspan=5m [any where event.code == \"identity.credential.rotated\"] [any where event.code == \"identity.authentication.revoked_credential\"]"
+    "query": "sequence by service.name, service.environment, kater.tenant.type, kater.tenant.id, kater.target.id with maxspan=5m [any where event.code == \"identity.credential.rotated\"] [any where event.code == \"identity.authentication.revoked_credential\"]"
   },
   "workflow": {
     "query": {
@@ -46,6 +46,20 @@
         "composite": {
           "size": 100,
           "sources": [
+            {
+              "service": {
+                "terms": {
+                  "field": "service.name"
+                }
+              }
+            },
+            {
+              "environment": {
+                "terms": {
+                  "field": "service.environment"
+                }
+              }
+            },
             {
               "tenant_type": {
                 "terms": {
@@ -140,6 +154,20 @@
           "size": 100,
           "sources": [
             {
+              "service": {
+                "terms": {
+                  "field": "service.name"
+                }
+              }
+            },
+            {
+              "environment": {
+                "terms": {
+                  "field": "service.environment"
+                }
+              }
+            },
+            {
               "tenant_type": {
                 "terms": {
                   "field": "kater.queue.subject.tenant_type"
@@ -209,6 +237,19 @@
             "max": {
               "field": "@timestamp"
             }
+          },
+          "latest": {
+            "top_hits": {
+              "size": 1,
+              "sort": [
+                {
+                  "@timestamp": "desc"
+                }
+              ],
+              "_source": [
+                "@timestamp"
+              ]
+            }
           }
         }
       }
@@ -250,9 +291,34 @@
             }
           },
           {
+            "term": {
+              "service.name": "synthetic-service"
+            }
+          },
+          {
+            "term": {
+              "service.environment": "testing"
+            }
+          },
+          {
+            "term": {
+              "kater.queue.job_name": "Kater\\SecurityObservability\\Tests\\Fixtures\\ContextJob"
+            }
+          },
+          {
+            "term": {
+              "kater.queue.subject.operation": "sync"
+            }
+          },
+          {
+            "term": {
+              "kater.queue.subject.integration": "erp"
+            }
+          },
+          {
             "range": {
               "@timestamp": {
-                "gte": "now-15m"
+                "gt": "2026-10-18T12:00:00.000000Z"
               }
             }
           }

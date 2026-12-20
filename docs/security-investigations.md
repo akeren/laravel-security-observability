@@ -62,10 +62,12 @@ Mapper 1.1.0 adds explicitly indexed `kater.access` and `kater.queue` fields. Ar
 
 - `authorization_denials`: last five minutes grouped by tenant type/ID and actor type/ID, with event counts, target buckets, and abilities. It intentionally excludes anonymous or unscoped identities; investigate those separately using a trusted, privacy-aware network source. Shared IPs are not unique identities.
 - `repeated_job_failures`: last fifteen minutes grouped by tenant type/ID, record type/ID, job class, operation, and integration. Counts distinct attempts and job UUIDs, preventing paired callbacks from doubling the attempt count. Unknown subjects and attempts are excluded.
-- `job_recovery`: successful completion for an example invoice. Replace the example tenant/record and narrow by job, operation, integration, and timestamp after the last failure before declaring recovery.
+- `job_recovery`: successful completion for an example invoice. Copy the service, environment, tenant, record, job, operation and integration from the failure bucket into the recovery filters. Replace the example timestamp with the bucket's `latest.hits.hits[0]._source["@timestamp"]` to retain subsecond precision. For missing optional labels use a must_not exists filter. A success before the last failure cannot establish recovery.
 
 These are investigation queries, not installed alert rules. Example alert policy: at least five denied events in five minutes, or three distinct failed attempts in fifteen minutes. Tune the time windows and thresholds for the application's expected traffic. Paginate composite aggregations using `after_key`; target/ability terms are bounded lists, not exhaustive counts. Cardinality counts are approximate even with a high precision threshold; use exact deduplicated enumeration where exact thresholds are required.
 
 Configure the consuming alert rule to suppress repeats by the full grouping tuple for a chosen cooldown (for example fifteen minutes), and close/rearm only after a later matching success or a deliberate expiry policy. These backend rules require deployment and tuning by the operator. Raw denials and failures are observations, not findings of malicious activity.
 
 Partially redacted subject identities are not projected for grouping. Delivery replay retains event IDs; the supplied Elasticsearch transport and collector deduplicate by those IDs. No grouping key is derived from hidden raw IDs that could bypass configured redaction.
+
+The sequence and grouping examples separate services and environments. Set distinct service and environment names in each deployment. The workflow lookup intentionally follows a correlation ID across services.

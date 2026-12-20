@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace Kater\SecurityObservability\Tests\Feature;
 
 use Illuminate\Contracts\Queue\Job;
+use Illuminate\Queue\Events\JobAttempted;
 use Illuminate\Queue\Events\JobExceptionOccurred;
 use Illuminate\Queue\Events\JobFailed;
+use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Queue\Jobs\SyncJob;
 use Illuminate\Support\Facades\Queue;
+use Kater\SecurityObservability\Context\CorrelationContext;
 use Kater\SecurityObservability\Contracts\JobSubjectResolver;
 use Kater\SecurityObservability\Events\Target;
 use Kater\SecurityObservability\Events\Tenant;
@@ -20,6 +23,30 @@ use RuntimeException;
 
 final class JobSubjectTest extends TelemetryTestCase
 {
+    public function test_subject_resolver_sees_incoming_workflow_and_restores_parent(): void
+    {
+        $context = app(CorrelationContext::class);
+        $context->start('parent', 'request');
+        $resolver = new class implements JobSubjectResolver
+        {
+            public ?string $seen = null;
+
+            public function resolve(Job $job): ?JobSubject
+            {
+                $this->seen = app(CorrelationContext::class)->snapshot()['correlation_id'];
+
+                return null;
+            }
+        };
+        $this->app->instance(JobSubjectResolver::class, $resolver);
+        $job = new SyncJob($this->app, json_encode(['job' => ContextJob::class,
+            'security_observability' => ['version' => 1, 'correlation_id' => 'child']]), 'sync', 'default');
+        event(new JobProcessing('sync', $job));
+        event(new JobAttempted('sync', $job));
+        self::assertSame('child', $resolver->seen);
+        self::assertSame('parent', $context->snapshot()['correlation_id']);
+    }
+
     public function test_separate_jobs_and_recovery_share_subject_but_not_attempt_or_job_identity(): void
     {
         $resolver = new class implements JobSubjectResolver

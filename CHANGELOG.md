@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-## 0.2.0 — 2026-11-30
+## 0.2.0 — 2026-12-20
 
 ### Added
 
@@ -17,6 +17,13 @@
   denials, recurring job failures, and recovery.
 - Regression tests for capture boundaries, resolver failures/recursion, tenant isolation,
   privacy, retries, nested jobs, discovery, and live Elasticsearch/Filebeat ingestion.
+
+### Fixed
+
+- Exclude redacted identities from searchable ECS identity fields.
+- Activate job correlation before resolving its subject.
+- Scope investigation groups by service and environment. Match recovery to the
+  same job, operation and integration after its latest failure.
 
 ### Changed
 

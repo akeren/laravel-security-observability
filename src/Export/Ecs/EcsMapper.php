@@ -56,10 +56,11 @@ final class EcsMapper implements EcsEventMapper
                 $result['kater'][$to]['id'] = $raw[$from];
             }
         }
+        $fields = new InvestigationFields;
         foreach (['actor', 'target', 'tenant'] as $key) {
             $identity = $raw[$key] ?? null;
             if (is_array($identity) && is_string($identity['type'] ?? null)
-                && (is_string($identity['id'] ?? null) || is_int($identity['id'] ?? null))) {
+                && $fields->keyword($identity['type']) !== null && $fields->keyword($identity['id'] ?? null) !== null) {
                 $result['kater'][$key] = ['type' => $identity['type'], 'id' => (string) $identity['id']];
                 if ($identity['type'] === 'user' && $key !== 'tenant') {
                     if ($key === 'actor') {
@@ -100,7 +101,7 @@ final class EcsMapper implements EcsEventMapper
             // Route templates are not actual URLs; preserve them only in custom attributes.
         }
 
-        $signals = (new InvestigationFields)->map($attributes);
+        $signals = $fields->map($attributes);
         $result['kater'] += $signals;
 
         return $result;

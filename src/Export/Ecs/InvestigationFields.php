@@ -51,7 +51,7 @@ final class InvestigationFields
         return $result;
     }
 
-    private function keyword(mixed $value): ?string
+    public function keyword(mixed $value): ?string
     {
         if (! is_string($value) && ! is_int($value)) {
             return null;

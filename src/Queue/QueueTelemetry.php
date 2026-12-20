@@ -108,10 +108,10 @@ final class QueueTelemetry
 
             return;
         }
+        $this->activate($event->job->payload());
         $data = $this->jobs[$event->job];
         $data['subject'] = $this->subject($event->job);
         $this->jobs[$event->job] = $data;
-        $this->activate($event->job->payload());
         $this->jobEvent($event, 'processing');
     }
 
