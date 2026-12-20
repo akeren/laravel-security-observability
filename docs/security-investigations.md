@@ -48,7 +48,7 @@ final class InvoiceJobSubjectResolver implements JobSubjectResolver
 $this->app->bind(JobSubjectResolver::class, InvoiceJobSubjectResolver::class);
 ```
 
-Treat producer metadata as untrusted unless your application's queue boundary guarantees its provenance. Tenant and record identifiers are required together. Use explicit tenant identity even in a single-tenant app, and stable operation/integration names. Applications can supply keyed pseudonyms; the package does not hash or pseudonymize these identifiers automatically. Key rotation affects historical grouping.
+Treat producer metadata as untrusted unless your application's queue boundary guarantees its provenance. Tenant and record identifiers are required together. Use explicit tenant identity even in a single-tenant app, and stable operation/integration names. Applications can supply keyed pseudonyms or enable [recorder pseudonymization](releases/0.3.0.md). Key rotation affects historical grouping.
 
 The subject is resolved once per attempt and reused for processing, exception, terminal-failure, and completion events, including nested synchronous jobs. Resolvers must return stable values across attempts and newly dispatched jobs for the same record. Missing/failed resolution leaves the subject null and preserves operational telemetry. Failures without a preceding processing event have no invented subject or attempt ID.
 

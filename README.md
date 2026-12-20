@@ -8,7 +8,7 @@ persist events in a database outbox for HTTPS delivery. ECS output and a working
 Elasticsearch/Filebeat example are included. The package observes application actions;
 it does not enforce authorization or provide a detection engine.
 
-**Release:** `0.2.0`, adding gate/policy denial capture and record-level queue failure investigations.
+**Release** `0.3.0` adds [diagnostics, testing helpers and keyed pseudonymization](docs/releases/0.3.0.md).
 Upgrading from `0.1.x`? Read the [upgrade guide](docs/upgrading-0.2.md) before rollout.
 The API may evolve during the `0.x` series. Validate configuration and delivery in
 your deployment environment before production rollout.
@@ -26,7 +26,7 @@ See [compatibility](docs/compatibility.md) for the tested matrix.
 Install from Packagist once the package is available there:
 
 ```sh
-composer require kater/laravel-security-observability:^0.2
+composer require kater/laravel-security-observability:^0.3
 php artisan vendor:publish --tag=security-observability-config
 ```
 
@@ -167,7 +167,7 @@ The privacy pipeline runs before JSON output or outbox persistence:
 
 Prefer attribute allowlists. Key/path filters cannot detect every secret embedded
 in arbitrary text. Identifiers and IP addresses may still require a host-specific
-privacy policy; automatic pseudonymization is not provided.
+privacy policy. Typed identity pseudonymization is opt-in.
 
 The container contracts `ContextResolver`, `AuthenticationIdentityResolver`, `Redactor`,
 `EventMapper`, `EventSink`, `EventRecorder`, `DeliveryStore`, `DeliveryTransport`,

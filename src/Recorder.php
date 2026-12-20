@@ -67,6 +67,7 @@ final class Recorder implements EventRecorder
 
                 return;
             }
+            $payload = (new Privacy\IdentityPseudonymizer($this->config))->apply($payload);
             $json = json_encode($payload, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION);
             if (strlen($json) > max(256, (int) $this->config->get('security-observability.privacy.max_event_bytes', 32768))) {
                 $this->state->rejected++;

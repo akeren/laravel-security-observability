@@ -100,7 +100,7 @@ final class SecurityObservabilityServiceProvider extends ServiceProvider
         $events->listen(CommandStarting::class, fn () => $this->app->make(CommandContext::class)->starting());
         $events->listen(CommandFinished::class, fn () => $this->app->make(CommandContext::class)->finished());
         if ($this->app->runningInConsole()) {
-            $this->commands([DeliveryCommand::class]);
+            $this->commands([DeliveryCommand::class, Console\DoctorCommand::class]);
             $this->publishes([__DIR__.'/../database/migrations' => database_path('migrations')], 'security-observability-migrations');
             $this->publishes([__DIR__.'/../config/security-observability.php' => config_path('security-observability.php')], 'security-observability-config');
         }

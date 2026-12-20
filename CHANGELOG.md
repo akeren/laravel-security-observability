@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.3.0 — 2026-12-20
+
+- Add local configuration and outbox checks with `security-observability:doctor`.
+- Add `TelemetryFake` assertions on sanitized events.
+- Support optional keyed pseudonyms for tenant-scoped identities and queue subjects.
+- See [upgrade instructions and examples](docs/releases/0.3.0.md).
+
 ## 0.2.0 — 2026-12-20
 
 ### Added

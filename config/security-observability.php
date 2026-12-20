@@ -84,6 +84,11 @@ return [
          */
         'retention_seconds' => 604800,
     ],
+    'pseudonymization' => [
+        'enabled' => env('SECURITY_OBSERVABILITY_PSEUDONYMIZE', false),
+        'key' => env('SECURITY_OBSERVABILITY_PSEUDONYM_KEY'),
+        'key_id' => env('SECURITY_OBSERVABILITY_PSEUDONYM_KEY_ID'),
+    ],
     'privacy' => [
         'sensitive_keys' => ['password', 'passwd', 'secret', 'token', 'authorization', 'cookie',
             'apikey', 'privatekey', 'cardnumber', 'cvv', 'pin', 'otp', 'bvn'],
