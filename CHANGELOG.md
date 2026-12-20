@@ -20,6 +20,8 @@
 
 ### Changed
 
+- Require Laravel and Illuminate 13.46+ within 13.x for the updated CI baseline.
+
 - ECS mapper advances from `1.0.0` to `1.1.0`; ECS remains `9.5.0` and the native
   event schema remains `0.2`. These version numbers are independent of the package version.
 - Preserve bounded queue subject and correlation identifiers under restrictive

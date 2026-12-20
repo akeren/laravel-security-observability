@@ -125,10 +125,13 @@ final class ElasticIngestionTest extends TestCase
             $this->admin()->send('POST', '/security-observability-direct/_refresh')->throw();
             self::assertSame($native->count() + 1, $this->admin()->get('/security-observability-direct/_count')->throw()->json('count'));
         } finally {
-            $this->admin()->delete('/_security/api_key', ['ids' => [$key['id']]])->throw();
-            $this->compose('stop', 'filebeat');
-            if ($log !== null && is_file($log)) {
-                unlink($log);
+            try {
+                $this->admin()->delete('/_security/api_key', ['ids' => [$key['id']]])->throw();
+            } finally {
+                $this->compose('stop', 'filebeat');
+                if ($log !== null && is_file($log)) {
+                    unlink($log);
+                }
             }
         }
     }

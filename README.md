@@ -15,7 +15,7 @@ your deployment environment before production rollout.
 
 ## Requirements
 
-- PHP **8.3–8.5**, Composer 2, and Laravel **13.31+ within 13.x**.
+- PHP **8.3–8.5**, Composer 2, and Laravel **13.46+ within 13.x**.
 - A database and the published migration when using the outbox.
 - Sequential request/job execution. Concurrent Octane/Fiber execution is not supported.
 

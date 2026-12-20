@@ -23,7 +23,10 @@ jobs:
       - run: composer validate --strict
       - name: Resolve minimum supported Laravel version
         if: matrix.dependencies == 'baseline'
-        run: composer update --with laravel/framework:13.31.0 --with orchestra/testbench:11.2.0 --with orchestra/testbench-core:11.4.0 --with orchestra/workbench:11.2.0 --prefer-dist --no-interaction
+        run: |
+          composer update --prefer-lowest --prefer-stable --no-install --no-interaction
+          baseline=$(jq -er '.packages[] | select(.name == "laravel/framework") | .version' composer.lock)
+          composer update --with "laravel/framework:$baseline" --prefer-dist --no-interaction
       - name: Resolve latest supported dependencies
         if: matrix.dependencies == 'latest'
         run: composer update --prefer-dist --no-interaction

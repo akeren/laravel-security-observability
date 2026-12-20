@@ -1,7 +1,8 @@
 # Upgrade from 0.1.x to 0.2.0
 
 This release adds automatic authorization observations and opt-in queue subjects.
-PHP/Laravel dependency constraints, outbox storage, and native schema `0.2` are unchanged.
+Upgrade Laravel to 13.46 or later within 13.x before installing this release.
+PHP requirements, outbox storage, and native schema `0.2` are unchanged.
 The ECS mapper is now `1.1.0`, still targeting ECS `9.5.0`.
 
 ## Before application rollout

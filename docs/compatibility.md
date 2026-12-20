@@ -3,7 +3,7 @@
 | Component | Supported or tested versions |
 | --- | --- |
 | PHP | 8.3, 8.4, 8.5 |
-| Laravel | 13.31.0 through 13.x |
+| Laravel | 13.46.0 through 13.x |
 | Testbench | 11.x, development only |
 | PHPUnit | 12.x, development only |
 | Pint | 1.32+, development only |
@@ -42,3 +42,5 @@ The full PHP/framework CI matrix, coverage/mutation gates, and MySQL/PostgreSQL 
 must pass for the release commit. Local coverage was not measured because the PHP
 runtime lacked a coverage driver. Earlier matrix results are not evidence that
 this release has passed every supported combination.
+
+CI resolves the lowest Laravel version permitted by Composer advisory policy, then installs current dependencies compatible with that framework version.
